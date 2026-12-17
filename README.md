@@ -16,8 +16,8 @@ Status: built and running on the hardware (audio, OLED, LED, button menu confirm
 | `ymh_i2s.pio` | PIO programs: `ymh_capture`, `ymh_i2s_out` (`ymh_capture_lo` is unused) |
 | `ymh_pack.h` | Builds the 64-clock I2S frame (host-tested) |
 | `CMakeLists.txt` | Example build file. If you use the Pico VS Code extension, keep its generated file and just add the libraries below |
-| `block_diagram.png/.mmd`, `wiring_diagram.png/.svg`, `virtual_wiring_boards.png/.svg`, `pico_to_dac.png`, `pcm5102_jumpers.png` | Diagrams |
-| `screens_128x128_*.png`, `splash_animation.gif` | Every 128 x 128 OLED screen, and the 5 s splash (`all_screens.png` shows the older 128 x 64 layouts) |
+| `docs/` (block_diagram, wiring_diagram, virtual_wiring_boards, pcm5102_jumpers) | Diagrams |
+| `docs/screens_128x128_*.png`, `docs/splash_animation.gif` | Every 128 x 128 OLED screen, and the 5 s splash |
 
 ## Signal format (measured on the Yamaha board)
 BCK about 2.82 MHz (64 x 44.1 kHz). WCLK 44.1 kHz, 50 % duty. One data line per channel, 20-bit two's complement, MSB first, sent in the HIGH half of WCLK (12 idle BCK, then 20 bits ending on the WCLK falling edge). The low half is empty. This is not I2S, so the Pico re-packs each word into a normal 64-clock I2S frame.
@@ -165,7 +165,7 @@ This is the default build (`OLED_SH1107 1` in `ssd1306.h`). Wiring:
 | SCL | GP13 | 17 |
 
 I2C address 0x3C (`OLED_ADDR`; some modules have a solder pad for 0x3D). Use 3.3 V for VCC so the I2C lines stay at 3.3 V.
-`ui_draw()` uses `ui128.h`: all 22 pages are laid out natively for 128 x 128, and the games and splash use the full screen too (screenshots: `screens_128x128_pages_1.png`, `screens_128x128_pages_2.png`, `screens_128x128_games.png`). For a 128 x 64 SSD1306 or SH1106 set `OLED_SH1107 0` (and `OLED_SH1106 1` for the SH1106); the 64-row layouts in `ui.h` are used then.
+`ui_draw()` uses `ui128.h`: all 29 pages are laid out natively for 128 x 128, and the games and splash use the full screen too (screenshots in `docs/`). For a 128 x 64 SSD1306 or SH1106 set `OLED_SH1107 0` (and `OLED_SH1106 1` for the SH1106); the 64-row layouts in `ui.h` are used then.
 - **Common frame:** title and page number on top, content from y 14 to 112, a hint line (the hold action) and a row of 22 page dots at the bottom.
 - **If the screen stays dark:** try `OLED_SH1107_DCDC 0x8A` or `0x8B` in `ssd1306.h` (the module either uses the chip's internal DC-DC converter or its own boost converter).
 - **If the picture is shifted or wraps vertically:** try `OLED_DISP_OFFSET 0x60` (or `0x20`). `OLED_FLIP 1` rotates it 180 degrees.
