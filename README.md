@@ -2,7 +2,7 @@
 
 Replaces the two removed PCM1702 DACs of a Clavinova. A Raspberry Pi Pico 2 taps the Yamaha DAC signals (20-bit, MSB first), rebuilds them as standard I2S, and drives a GY-PCM5102 module whose analog output goes to the piano's AUX IN. An EstarDyn 1.5" SH1107 128 x 128 I2C OLED (4 pins: VCC GND SCL SDA), a rotary encoder with push button and a few games give a status / diagnostics menu.
 
-Status: built and running on the hardware (audio, OLED, LED, button menu confirmed by the owner). The newest changes (animated splash, Pico metrics page, mix modes removed) were syntax-checked on a PC against stub headers but not yet run on the Pico.
+Status: built and running on the hardware (audio, OLED, encoder and menu confirmed by the owner). The newest change, the AUDIO group (volume, balance, bass/treble), was checked on a PC only and is not yet confirmed on the Pico.
 
 ## Files
 | File | What it is |
@@ -18,6 +18,23 @@ Status: built and running on the hardware (audio, OLED, LED, button menu confirm
 | `CMakeLists.txt` | Example build file. If you use the Pico VS Code extension, keep its generated file and just add the libraries below |
 | `docs/` (block_diagram, wiring_diagram, virtual_wiring_boards, pcm5102_jumpers) | Diagrams |
 | `docs/screens_128x128_*.png`, `docs/splash_animation.gif` | Every 128 x 128 OLED screen, and the 5 s splash |
+
+## Diagrams
+Block diagram (signal flow from the Yamaha DAC footprint to the AUX IN):
+
+![Block diagram](docs/block_diagram.png)
+
+Wiring (Pico 2, PCM5102 module, OLED, encoder):
+
+![Wiring diagram](docs/wiring_diagram.png)
+
+The PCM1702 footprint and the Pico pins drawn as boards (verify pin 1 on your board):
+
+![Virtual wiring boards](docs/virtual_wiring_boards.png)
+
+GY-PCM5102 solder jumpers:
+
+![PCM5102 jumpers](docs/pcm5102_jumpers.png)
 
 ## Signal format (measured on the Yamaha board)
 BCK about 2.82 MHz (64 x 44.1 kHz). WCLK 44.1 kHz, 50 % duty. One data line per channel, 20-bit two's complement, MSB first, sent in the HIGH half of WCLK (12 idle BCK, then 20 bits ending on the WCLK falling edge). The low half is empty. This is not I2S, so the Pico re-packs each word into a normal 64-clock I2S frame.
@@ -202,6 +219,13 @@ Processing happens on core 1 in `audio_fx.h`, before the sample is packed for th
 | CHANNELS | STEREO, MONO (L+R summed to both), INVERT L, INVERT R, INVERT L+R (polarity) | hold = next |
 
 **Edit mode**: on VOLUME, BALANCE, BASS and TREBLE a hold shows EDIT and the dial now changes the value (clockwise = louder / more right / more boost). Press, hold or wait 8 s to go back to page flipping. There is no mute. Boosting bass or treble can clip: the output is hard-limited at 20 bits, so lower VOLUME a few dB if it distorts on loud music. The scope, VU, levels and histogram pages show the processed signal (what reaches the DAC); only the CLIP counter looks at the input. Quality and bit-activity checks also see the processed signal, so judge the incoming stream with the AUDIO settings flat. Settings are not saved across power cycles. After changing them, glance at the Quality/Errors stall counters: they should stay 0.
+
+## Screen captures
+![Pages 1](docs/screens_128x128_pages_1.png)
+![Pages 2](docs/screens_128x128_pages_2.png)
+![Audio pages](docs/screens_128x128_audio.png)
+![Games](docs/screens_128x128_games.png)
+![Splash](docs/splash_animation.gif)
 
 ## Demo mode
 Go to SETTINGS > DEMO MODE and hold the button to start the demo. It steps through the pages by itself (about 5 s each; VU meter shows all three looks, scope both views), shows "DEMO" in the header, and keeps the screen awake. Any button press or dial click stops it. The CPU clock page and the games are not run; the GAMES menu is shown but not started.
