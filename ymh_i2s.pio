@@ -1,0 +1,102 @@
+;
+; ymh_i2s.pio -- Yamaha CVP-210 PCM1702-style DAC feed  ->  standard I2S
+;
+; Source stream (as measured with a Saleae on the DM board, CVP-210):
+;   BCK   continuous, about 2.82 MHz (64 x Fs), 64 clocks per frame
+;   WCLK  44.1 kHz, 50 % duty (32 BCK high, 32 BCK low)
+;   DATA  one line per channel (left and right are on separate lines).
+;         20-bit words, MSB first, two's complement.
+;         The word is sent in the HIGH half of WCLK:
+;           12 idle BCK after WCLK rises, then 20 data bits,
+;           the last bit ending on the WCLK falling edge.
+;         The LOW half of WCLK carries nothing.
+;
+; ASSUMPTIONS (verify on the Saleae, see README):
+;   - data and WCLK change on the BCK FALLING edge, so BCK RISING edge samples.
+;   - WCLK rising edge happens at (about) a BCK falling edge.
+;   If your data changes on the BCK rising edge instead, swap every
+;   "wait 0 gpio BCK_PIN / wait 1 gpio BCK_PIN" pair to "wait 1 / wait 0"
+;   in ymh_capture, and the "wait 1 / wait 0" pair in ymh_i2s_out.
+;
+; Pin numbers below must match PIN_BCK / PIN_WCLK in main.c.
+
+; ---------------------------------------------------------------------------
+; ymh_capture: run one copy per data line (in_base = that data pin).
+; Pushes one 32-bit word per frame: the 20-bit sample LEFT-aligned
+; (sample << 12), so bit 31 is the sign bit.
+; ---------------------------------------------------------------------------
+.program ymh_capture
+.define public BCK_PIN     5
+.define public WCLK_PIN    4
+.define public SKIP_CLOCKS 12      ; idle BCK between WCLK rising edge and the first data bit
+
+.wrap_target
+    wait 0 gpio WCLK_PIN           ; make sure we catch a real rising edge
+    wait 1 gpio WCLK_PIN           ; frame start
+    set x, (SKIP_CLOCKS - 1)
+skip:
+    wait 0 gpio BCK_PIN
+    wait 1 gpio BCK_PIN            ; one BCK rising edge
+    jmp x-- skip
+    set y, 19                      ; 20 data bits
+bits:
+    wait 0 gpio BCK_PIN
+    wait 1 gpio BCK_PIN
+    in pins, 1                     ; sample the data pin (shift left, MSB first)
+    jmp y-- bits
+    in null, 12                    ; pad to 32 bits -> autopush
+.wrap
+
+
+; ---------------------------------------------------------------------------
+; ymh_capture_lo: same as ymh_capture but for the LOW half of WCLK.
+; Used to test whether the second tone generator's data hides in the half
+; that looked empty. Assumes the same layout: 12 idle BCK after the WCLK
+; FALLING edge, then 20 data bits.
+; ---------------------------------------------------------------------------
+.program ymh_capture_lo
+.define public BCK_PIN     5
+.define public WCLK_PIN    4
+.define public SKIP_CLOCKS 12
+
+.wrap_target
+    wait 1 gpio WCLK_PIN
+    wait 0 gpio WCLK_PIN           ; falling edge: start of the low half
+    set x, (SKIP_CLOCKS - 1)
+skip_lo:
+    wait 0 gpio BCK_PIN
+    wait 1 gpio BCK_PIN
+    jmp x-- skip_lo
+    set y, 19
+bits_lo:
+    wait 0 gpio BCK_PIN
+    wait 1 gpio BCK_PIN
+    in pins, 1
+    jmp y-- bits_lo
+    in null, 12
+.wrap
+
+; ---------------------------------------------------------------------------
+; ymh_i2s_out: free-running after the first WCLK edge, locked to BCK.
+; Each BCK clock shifts out 2 bits from the OSR:
+;     bit 0 -> DIN pin      bit 1 -> LRCK pin (the pin right after DIN)
+; The CPU builds the whole I2S frame (4 x 32-bit words = 64 clocks x 2 bits).
+; BCK for the DAC module is wired straight from the Yamaha clock, not from here.
+; ---------------------------------------------------------------------------
+.program ymh_i2s_out
+.define public BCK_PIN  5
+.define public WCLK_PIN 4
+
+    wait 0 gpio WCLK_PIN           ; initial frame alignment (runs once)
+    wait 1 gpio WCLK_PIN
+.wrap_target
+    set y, 1                       ; 2 halves of 32 BCK = 64 BCK per frame
+half:
+    set x, 31                      ; (SET only takes 0..31, so count 32 twice)
+clk:
+    wait 1 gpio BCK_PIN
+    wait 0 gpio BCK_PIN            ; BCK falling edge: change outputs here
+    out pins, 2                    ; DIN and LRCK
+    jmp x-- clk
+    jmp y-- half
+.wrap

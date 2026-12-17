@@ -1,0 +1,36 @@
+flowchart TB
+  subgraph YAM["Yamaha CVP-210 DM board (DACs removed)"]
+    SWP["Tone generator<br/>20-bit data, BCK 2.82 MHz, WCLK 44.1 kHz"]
+    PADS["Empty PCM1702 footprints<br/>pad 1 DATA (x2), pad 2 CLK, pad 7 LE, pad 5 D.GND<br/>(numbers from the 207/209 manual, verify on the 210)"]
+    SWP --> PADS
+  end
+
+  subgraph PICO["Raspberry Pi Pico 2 (firmware)"]
+    CAP["PIO capture<br/>GP2 left data, GP3 right data<br/>GP4 WCLK, GP5 BCK"]
+    PACK["Core 1: repack 20-bit words<br/>into a 64-clock I2S frame"]
+    OUT["PIO output<br/>GP6 DIN, GP7 LRCK"]
+    UI["Core 0: OLED menu and games, LED,<br/>BCK meter, temperature, VSYS, stall counters"]
+    CAP --> PACK --> OUT
+    CAP -.-> UI
+  end
+
+  OLED["1.5in SH1107 OLED 128x128<br/>GP12 SDA, GP13 SCL"]
+  ENC["Rotary encoder with built-in push button<br/>GP16 CLK, GP17 DT, GP15 SW to GND"]
+
+  subgraph DACM["GY-PCM5102 module"]
+    DAC["PCM5102A<br/>LCK, DIN, BCK<br/>SCK to GND, FMT low<br/>XSMT high (module jumper), FLT/DEMP low"]
+  end
+
+  AUX["Piano AUX IN<br/>L/L+R and R"]
+  AMP["Piano amp and speakers"]
+  PWR["USB 5 V charger<br/>(not the piano rail)"]
+
+  PADS ==>|"direct taps, 3.3 V logic, with ground"| CAP
+  PADS -.->|"BCK, same wire"| DAC
+  OUT -->|"DIN, LRCK"| DAC
+  UI -->|I2C| OLED
+  ENC -->|"turn: change page, push: next page, hold: action"| UI
+  DAC -->|"L / R line out, about 2 Vrms"| AUX --> AMP
+  PWR -->|micro-USB| PICO
+  PICO -->|"3V3 out"| OLED
+  PICO -->|"VSYS 5 V to VIN"| DAC
