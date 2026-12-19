@@ -36,6 +36,23 @@ GY-PCM5102 solder jumpers:
 
 ![PCM5102 jumpers](docs/pcm5102_jumpers.png)
 
+## Photos from the build
+The tap point on the DM board. The two blue marks on the PCB layout show the IC028 and IC029 pads where the signal wires were attached (verify against your own board before soldering):
+
+![PCB layout around IC28 and IC29](docs/photos/pcb_layout_ic28_ic29.jpg)
+
+Wires soldered to the DAC footprints and strain-relieved with hot glue:
+
+![Wires on the DM board](docs/photos/wires_on_dm_board_closeup.jpg)
+
+The DM board in the piano, with the wire bundle routed out to the Pico:
+
+![DM board in the piano](docs/photos/dm_board_in_piano.jpg)
+
+First lock: the Pico reports "SIGNAL ACQUIRED", FS 44.0 kHz and BCK 2.82 MHz (this photo is from an early build with a 0.96" 128 x 64 OLED; the current firmware uses the 1.5" 128 x 128 display):
+
+![Pico showing signal lock](docs/photos/pico_first_signal_lock.jpg)
+
 ## Signal format (measured on the Yamaha board)
 BCK about 2.82 MHz (64 x 44.1 kHz). WCLK 44.1 kHz, 50 % duty. One data line per channel, 20-bit two's complement, MSB first, sent in the HIGH half of WCLK (12 idle BCK, then 20 bits ending on the WCLK falling edge). The low half is empty. This is not I2S, so the Pico re-packs each word into a normal 64-clock I2S frame.
 
