@@ -2,6 +2,8 @@
 
 Replaces the two end of life PCM1702 DACs of a Clavinova which rely on legacy serial data that modern DACs do not support. A Raspberry Pi Pico 2 taps the Yamaha DAC signals (20-bit, MSB first), rebuilds them as standard I2S which is the modern standard for serial audio data, and drives a GY-PCM5102 DAC module whose analog output goes to the piano's AUX IN. An EstarDyn 1.5" SH1107 128 x 128 I2C OLED (4 pins: VCC GND SCL SDA), a rotary encoder with push button and a few games give a status / diagnostics menu.
 
+Demo video of every feature: https://youtu.be/31TfLOedQ3o
+
 Status: built and running on the hardware (audio, OLED, encoder and menu confirmed by the owner). The newest change, the AUDIO group (volume, balance, bass/treble), was checked on a PC only and is not yet confirmed on the Pico.
 
 ## Files
@@ -52,6 +54,37 @@ The DM board in the piano, with the wire bundle routed out to the Pico:
 First lock: the Pico reports "SIGNAL ACQUIRED", FS 44.0 kHz and BCK 2.82 MHz (this photo is from an early build with a 0.96" 128 x 64 OLED; the current firmware uses the 1.5" 128 x 128 display):
 
 ![Pico showing signal lock](docs/photos/pico_first_signal_lock.jpg)
+
+## Installation photos
+Overview of the finished install: the Pico 2 and the GY-PCM5102 module, each on its own mount, inside the piano:
+
+![Installation overview](docs/photos/install_overview.jpg)
+
+Pico 2 (right) and PCM5102 module (left) close up:
+
+![Pico and PCM5102 module](docs/photos/install_pico_and_pcm5102.jpg)
+
+Two more angles of the wiring to the Pico and the module:
+
+![Wiring, side view](docs/photos/install_wiring_side_view.jpg)
+
+![Wiring, another angle](docs/photos/install_wiring_angle.jpg)
+
+Power for the Pico: a small USB supply, covered, inside the piano. The USB cable runs along the foam-covered cable run to the Pico:
+
+![USB supply cable](docs/photos/install_usb_supply_cable.jpg)
+
+The supply is fed from the piano's transformer leads through wire nuts. **This is mains-adjacent wiring. Do not copy it unless you are qualified to work on it, and never tap mains yourself.**
+
+![Wire nuts on the transformer leads](docs/photos/install_usb_supply_wire_nuts.jpg)
+
+Final location of the rotary encoder: its knob sits on the underside panel next to the INPUT VOLUME knob, LINE switch and PHONES jacks:
+
+![Encoder knob in its final location](docs/photos/encoder_final_location.jpg)
+
+The OLED mounted on the control panel, showing the Quality page (DIAGNOSTICS group, page 1 of 8):
+
+![OLED on the control panel](docs/photos/oled_on_control_panel.jpg)
 
 ## Signal format (measured on the Yamaha board)
 BCK about 2.82 MHz (64 x 44.1 kHz). WCLK 44.1 kHz, 50 % duty. One data line per channel, 20-bit two's complement, MSB first, sent in the HIGH half of WCLK (12 idle BCK, then 20 bits ending on the WCLK falling edge). The low half is empty. This is not I2S, so the Pico re-packs each word into a normal 64-clock I2S frame.
