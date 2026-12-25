@@ -1,6 +1,6 @@
 # Yamaha CVP-210 DAC retrofit: Pico 2 + GY-PCM5102
 
-Replaces the two end of life PCM1702 DACs of a Clavinova which rely on legacy serial data that modern DACs do not support. A Raspberry Pi Pico 2 taps the Yamaha DAC signals (20-bit, MSB first), rebuilds them as standard I2S which is the modern standard for serial audio data, and drives a GY-PCM5102 DAC module whose analog output goes to the piano's AUX IN. An EstarDyn 1.5" SH1107 128 x 128 I2C OLED (4 pins: VCC GND SCL SDA), a rotary encoder with push button and a few games give a status / diagnostics menu.
+Replaces the two end of life PCM1702 DACs of a Clavinova which rely on legacy 20bit serial word format that modern DACs do not support. A Raspberry Pi Pico 2 taps the Yamaha DAC signals (20-bit, MSB first), rebuilds them as standard I2S which is the modern standard for serial audio data, and drives a GY-PCM5102 DAC module whose analog output goes to the piano's AUX IN. An EstarDyn 1.5" SH1107 128 x 128 I2C OLED (4 pins: VCC GND SCL SDA), a rotary encoder with push button and a few games give a status / diagnostics menu.
 
 Demo video of every feature: https://youtu.be/31TfLOedQ3o
 
